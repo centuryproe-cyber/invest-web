@@ -105,6 +105,8 @@ details .inner{display:flex;flex-direction:column;gap:12px;margin-top:10px}
 .tx-sub{font-size:12px;color:var(--muted)}
 .chip{display:inline-block;font-size:12px;padding:0 7px;border-radius:6px;background:var(--sunk);margin-right:6px;font-weight:500}
 .chip.buy{color:var(--gain)} .chip.sell{color:var(--loss)} .chip.div{color:var(--c3)}
+.chip.mid{color:var(--c2);border:1px solid currentColor;background:transparent}
+.acct-seg{margin-bottom:12px}
 
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
 nav.tabs button{appearance:none;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;font-size:12px;color:var(--muted);cursor:pointer;min-height:52px}
@@ -134,8 +136,13 @@ nav.tabs button[aria-current="page"]{color:var(--accent);font-weight:700}
 <main>
   <!-- 總覽 -->
   <section class="view" id="v-overview">
+    <div class="seg acct-seg" role="group" aria-label="帳戶" data-acct-bar="overview">
+      <button type="button" data-acct="全部" aria-pressed="true">全部</button>
+      <button type="button" data-acct="核心" aria-pressed="false">核心</button>
+      <button type="button" data-acct="中期" aria-pressed="false">中期</button>
+    </div>
     <div class="card hero">
-      <span class="lbl">目前市值（台幣）</span>
+      <span class="lbl" id="mvLabel">目前市值（台幣）</span>
       <span class="big" id="mv">—</span>
       <span class="pl" id="pl">—</span>
       <div class="stats" id="stats"></div>
@@ -160,8 +167,13 @@ nav.tabs button[aria-current="page"]{color:var(--accent);font-weight:700}
 
   <!-- 庫存 -->
   <section class="view" id="v-holdings" hidden>
+    <div class="seg acct-seg" role="group" aria-label="帳戶" data-acct-bar="holdings">
+      <button type="button" data-acct="全部" aria-pressed="true">全部</button>
+      <button type="button" data-acct="核心" aria-pressed="false">核心</button>
+      <button type="button" data-acct="中期" aria-pressed="false">中期</button>
+    </div>
     <div class="card">
-      <h2>庫存 <span class="muted" style="font-size:12px;font-weight:400">紅色為賺、綠色為賠</span></h2>
+      <h2><span id="holdTitle">庫存</span> <span class="muted" style="font-size:12px;font-weight:400">紅色為賺、綠色為賠</span></h2>
       <div class="hold" id="holdList"></div>
     </div>
   </section>
@@ -174,6 +186,14 @@ nav.tabs button[aria-current="page"]{color:var(--accent);font-weight:700}
         <button type="button" data-type="賣出" aria-pressed="false">賣出</button>
         <button type="button" data-type="配息" aria-pressed="false">配息</button>
         <button type="button" data-type="期初" aria-pressed="false">期初</button>
+      </div>
+      <div class="field">
+        <span class="lab" id="acctLab">帳戶</span>
+        <div class="seg" role="group" aria-labelledby="acctLab" id="acctSeg">
+          <button type="button" data-tx-acct="核心" aria-pressed="true">核心</button>
+          <button type="button" data-tx-acct="中期" aria-pressed="false">中期</button>
+        </div>
+        <div class="hint" id="acctHint">定期定額等長期部位記在核心；中期操作另外計算報酬。</div>
       </div>
       <div class="field">
         <label for="f-sym">代號</label>
@@ -252,8 +272,10 @@ const CONFIG = {
 /* ========================= */
 
 const MOCK = new URLSearchParams(location.search).has('mock') || !CONFIG.LIFF_ID || !CONFIG.API_URL;
-const MOCK_DATA = {"report":{"rows":[{"sym":"0050","currency":"TWD","qty":5000,"price":109,"estimated":false,"avgCost":80,"mvTwd":545000,"costTwd":400000,"unrealTwd":145000,"unrealPct":0.36250000000000004,"localPct":0.36250000000000004,"divTwd":5000,"realizedTwd":0,"name":"元大台灣50","category":"台股"},{"sym":"00646","currency":"TWD","qty":2886,"price":78.95,"estimated":false,"avgCost":65.91119196119196,"mvTwd":227849.7,"costTwd":190219.7,"unrealTwd":37630,"unrealPct":0.19782388469753664,"localPct":0.19782388469753664,"divTwd":0,"realizedTwd":0,"name":"元大S&P500","category":"台股"},{"sym":"00662","currency":"TWD","qty":1000,"price":123.8,"estimated":false,"avgCost":95.135,"mvTwd":123800,"costTwd":95135,"unrealTwd":28665,"unrealPct":0.3013086666316287,"localPct":0.3013086666316287,"divTwd":0,"realizedTwd":0,"name":"富邦NASDAQ","category":"台股"},{"sym":"VOO","currency":"USD","qty":5,"price":698.56,"estimated":false,"avgCost":520,"mvTwd":112957.152,"costTwd":85279.99999999999,"unrealTwd":27677.152000000016,"unrealPct":0.32454446529080694,"localPct":0.3433846153846152,"divTwd":0,"realizedTwd":0,"name":"Vanguard S&P 500 ETF","category":"美股與海外"},{"sym":"00878","currency":"TWD","qty":2000,"price":35.09,"estimated":false,"avgCost":22.5,"mvTwd":70180,"costTwd":45000,"unrealTwd":25180,"unrealPct":0.5595555555555556,"localPct":0.5595555555555556,"divTwd":0,"realizedTwd":1442,"name":"國泰永續高股息","category":"台股"}],"marketValue":1079786.852,"cost":815634.7,"invested":838134.7,"sold":23942,"netInvested":814192.7,"unrealized":264152.152,"realized":1442,"dividends":5000,"totalPL":270594.152,"totalPct":0.3228528206742902,"xirr":0.14624944192184772,"firstDate":"2024-03-01","days":978,"warnings":[]},"assets":[{"sym":"0050","name":"元大台灣50","currency":"TWD","price":109,"category":"台股"},{"sym":"00878","name":"國泰永續高股息","currency":"TWD","price":35.09,"category":"台股"},{"sym":"VOO","name":"Vanguard S&P 500 ETF","currency":"USD","price":698.56,"category":"美股與海外"},{"sym":"00646","name":"元大S&P500","currency":"TWD","price":78.95,"category":"台股"},{"sym":"00662","name":"富邦NASDAQ","currency":"TWD","price":123.8,"category":"台股"}],"trades":[{"fee":99,"tax":0,"amount":0,"currency":"TWD","fx":1,"note":"定期定額","id":8,"date":"2026-11-04","type":"買進","sym":"00646","qty":886,"price":78.95},{"fee":34,"tax":24,"amount":0,"currency":"TWD","fx":1,"note":"","id":7,"date":"2026-05-12","type":"賣出","sym":"00878","qty":1000,"price":24},{"fee":0,"tax":0,"amount":5000,"currency":"TWD","fx":1,"note":"","id":6,"date":"2026-01-22","type":"配息","sym":"0050"},{"fee":135,"tax":0,"amount":0,"currency":"TWD","fx":1,"note":"","id":5,"date":"2025-06-05","type":"買進","sym":"00662","qty":1000,"price":95},{"fee":171,"tax":0,"amount":0,"currency":"TWD","fx":1,"note":"","id":4,"date":"2025-06-05","type":"買進","sym":"00646","qty":2000,"price":60},{"fee":0,"tax":0,"amount":0,"currency":"USD","fx":32.8,"note":"","id":3,"date":"2025-01-15","type":"期初","sym":"VOO","qty":5,"price":520},{"fee":0,"tax":0,"amount":0,"currency":"TWD","fx":1,"note":"","id":2,"date":"2024-06-03","type":"期初","sym":"00878","qty":3000,"price":22.5},{"fee":0,"tax":0,"amount":0,"currency":"TWD","fx":1,"note":"","id":1,"date":"2024-03-01","type":"期初","sym":"0050","qty":5000,"price":80}],"history":[{"date":"2026-09-21","net":744193,"mv":1029667,"invested":768135,"pl":0,"pct":0},{"date":"2026-09-22","net":744193,"mv":1023375,"invested":768135,"pl":0,"pct":0},{"date":"2026-09-23","net":744193,"mv":1027145,"invested":768135,"pl":0,"pct":0},{"date":"2026-09-24","net":744193,"mv":1028956,"invested":768135,"pl":0,"pct":0},{"date":"2026-09-25","net":744193,"mv":1025256,"invested":768135,"pl":0,"pct":0},{"date":"2026-09-28","net":744193,"mv":1018963,"invested":768135,"pl":0,"pct":0},{"date":"2026-09-29","net":744193,"mv":1023902,"invested":768135,"pl":0,"pct":0},{"date":"2026-09-30","net":744193,"mv":1021864,"invested":768135,"pl":0,"pct":0},{"date":"2026-10-01","net":744193,"mv":1018786,"invested":768135,"pl":0,"pct":0},{"date":"2026-10-02","net":744193,"mv":1019196,"invested":768135,"pl":0,"pct":0},{"date":"2026-10-05","net":744193,"mv":1020687,"invested":768135,"pl":0,"pct":0},{"date":"2026-10-06","net":744193,"mv":1022721,"invested":768135,"pl":0,"pct":0},{"date":"2026-10-07","net":744193,"mv":1026805,"invested":768135,"pl":0,"pct":0},{"date":"2026-10-08","net":744193,"mv":1023464,"invested":768135,"pl":0,"pct":0},{"date":"2026-10-09","net":744193,"mv":1018230,"invested":768135,"pl":0,"pct":0},{"date":"2026-10-12","net":744193,"mv":1017269,"invested":768135,"pl":0,"pct":0},{"date":"2026-10-13","net":744193,"mv":1022634,"invested":768135,"pl":0,"pct":0},{"date":"2026-10-14","net":744193,"mv":1024611,"invested":768135,"pl":0,"pct":0},{"date":"2026-10-15","net":744193,"mv":1023611,"invested":768135,"pl":0,"pct":0},{"date":"2026-10-16","net":744193,"mv":1019178,"invested":768135,"pl":0,"pct":0},{"date":"2026-10-19","net":744193,"mv":1022939,"invested":768135,"pl":0,"pct":0},{"date":"2026-10-20","net":744193,"mv":1019624,"invested":768135,"pl":0,"pct":0},{"date":"2026-10-21","net":744193,"mv":1017220,"invested":768135,"pl":0,"pct":0},{"date":"2026-10-22","net":744193,"mv":1017537,"invested":768135,"pl":0,"pct":0},{"date":"2026-10-23","net":744193,"mv":1017786,"invested":768135,"pl":0,"pct":0},{"date":"2026-10-26","net":744193,"mv":1018748,"invested":768135,"pl":0,"pct":0},{"date":"2026-10-27","net":744193,"mv":1018157,"invested":768135,"pl":0,"pct":0},{"date":"2026-10-28","net":744193,"mv":1024007,"invested":768135,"pl":0,"pct":0},{"date":"2026-10-29","net":744193,"mv":1018204,"invested":768135,"pl":0,"pct":0},{"date":"2026-10-30","net":744193,"mv":1016231,"invested":768135,"pl":0,"pct":0},{"date":"2026-11-02","net":744193,"mv":1016188,"invested":768135,"pl":0,"pct":0},{"date":"2026-11-03","net":744193,"mv":1009787,"invested":768135,"pl":0,"pct":0},{"date":"2026-11-04","net":814193,"mv":1079787,"invested":838135,"pl":270594,"pct":0.3228528206742902}],"fx":32.34,"today":"2026-11-04","updatedAt":"2026-11-04 08:00"};
+const MOCK_DATA = {"report":{"rows":[{"sym":"0050","currency":"TWD","qty":5000,"price":109,"estimated":false,"avgCost":80,"mvTwd":545000,"costTwd":400000,"unrealTwd":145000,"unrealPct":0.36250000000000004,"localPct":0.36250000000000004,"divTwd":5000,"realizedTwd":2805,"name":"元大台灣50","category":"台股"},{"sym":"00646","currency":"TWD","qty":2886,"price":78.95,"estimated":false,"avgCost":65.91119196119196,"mvTwd":227849.7,"costTwd":190219.7,"unrealTwd":37630,"unrealPct":0.19782388469753664,"localPct":0.19782388469753664,"divTwd":0,"realizedTwd":0,"name":"元大S&P500","category":"台股"},{"sym":"00662","currency":"TWD","qty":1000,"price":123.8,"estimated":false,"avgCost":95.135,"mvTwd":123800,"costTwd":95135,"unrealTwd":28665,"unrealPct":0.3013086666316287,"localPct":0.3013086666316287,"divTwd":0,"realizedTwd":0,"name":"富邦NASDAQ","category":"台股"},{"sym":"VOO","currency":"USD","qty":5,"price":698.56,"estimated":false,"avgCost":520,"mvTwd":112957.152,"costTwd":85279.99999999999,"unrealTwd":27677.152000000016,"unrealPct":0.32454446529080694,"localPct":0.3433846153846152,"divTwd":0,"realizedTwd":0,"name":"Vanguard S&P 500 ETF","category":"美股與海外"},{"sym":"2330","currency":"TWD","qty":100,"price":1065,"estimated":false,"avgCost":1001.42,"mvTwd":106500,"costTwd":100142,"unrealTwd":6358,"unrealPct":0.0634898444209222,"localPct":0.0634898444209222,"divTwd":0,"realizedTwd":0,"name":"台積電","category":"台股"},{"sym":"00878","currency":"TWD","qty":2000,"price":35.09,"estimated":false,"avgCost":22.5,"mvTwd":70180,"costTwd":45000,"unrealTwd":25180,"unrealPct":0.5595555555555556,"localPct":0.5595555555555556,"divTwd":0,"realizedTwd":1442,"name":"國泰永續高股息","category":"台股"}],"marketValue":1186286.852,"cost":915776.7,"invested":987345.7,"sold":75816,"netInvested":911529.7,"unrealized":270510.152,"realized":4247,"dividends":5000,"totalPL":279757.152,"totalPct":0.2833426549586432,"xirr":0.14873449576142875,"firstDate":"2024-03-01","days":978,"warnings":[]},"reports":{"核心":{"rows":[{"sym":"0050","currency":"TWD","qty":5000,"price":109,"estimated":false,"avgCost":80,"mvTwd":545000,"costTwd":400000,"unrealTwd":145000,"unrealPct":0.36250000000000004,"localPct":0.36250000000000004,"divTwd":5000,"realizedTwd":0,"name":"元大台灣50","category":"台股"},{"sym":"00646","currency":"TWD","qty":2886,"price":78.95,"estimated":false,"avgCost":65.91119196119196,"mvTwd":227849.7,"costTwd":190219.7,"unrealTwd":37630,"unrealPct":0.19782388469753664,"localPct":0.19782388469753664,"divTwd":0,"realizedTwd":0,"name":"元大S&P500","category":"台股"},{"sym":"00662","currency":"TWD","qty":1000,"price":123.8,"estimated":false,"avgCost":95.135,"mvTwd":123800,"costTwd":95135,"unrealTwd":28665,"unrealPct":0.3013086666316287,"localPct":0.3013086666316287,"divTwd":0,"realizedTwd":0,"name":"富邦NASDAQ","category":"台股"},{"sym":"VOO","currency":"USD","qty":5,"price":698.56,"estimated":false,"avgCost":520,"mvTwd":112957.152,"costTwd":85279.99999999999,"unrealTwd":27677.152000000016,"unrealPct":0.32454446529080694,"localPct":0.3433846153846152,"divTwd":0,"realizedTwd":0,"name":"Vanguard S&P 500 ETF","category":"美股與海外"},{"sym":"00878","currency":"TWD","qty":2000,"price":35.09,"estimated":false,"avgCost":22.5,"mvTwd":70180,"costTwd":45000,"unrealTwd":25180,"unrealPct":0.5595555555555556,"localPct":0.5595555555555556,"divTwd":0,"realizedTwd":1442,"name":"國泰永續高股息","category":"台股"}],"marketValue":1079786.852,"cost":815634.7,"invested":838134.7,"sold":23942,"netInvested":814192.7,"unrealized":264152.152,"realized":1442,"dividends":5000,"totalPL":270594.152,"totalPct":0.3228528206742902,"xirr":0.14624944192184772,"firstDate":"2024-03-01","days":978,"warnings":[]},"中期":{"rows":[{"sym":"2330","currency":"TWD","qty":100,"price":1065,"estimated":false,"avgCost":1001.42,"mvTwd":106500,"costTwd":100142,"unrealTwd":6358,"unrealPct":0.0634898444209222,"localPct":0.0634898444209222,"divTwd":0,"realizedTwd":0,"name":"台積電","category":"台股"}],"marketValue":106500,"cost":100142,"invested":149211,"sold":51874,"netInvested":97337,"unrealized":6358,"realized":2805,"dividends":0,"totalPL":9163,"totalPct":0.061409681591839745,"xirr":0.3534419851898244,"firstDate":"2026-08-12","days":84,"warnings":[]}},"assets":[{"sym":"2330","name":"台積電","currency":"TWD","price":1065,"category":"台股"},{"sym":"0050","name":"元大台灣50","currency":"TWD","price":109,"category":"台股"},{"sym":"00878","name":"國泰永續高股息","currency":"TWD","price":35.09,"category":"台股"},{"sym":"VOO","name":"Vanguard S&P 500 ETF","currency":"USD","price":698.56,"category":"美股與海外"},{"sym":"00646","name":"元大S&P500","currency":"TWD","price":78.95,"category":"台股"},{"sym":"00662","name":"富邦NASDAQ","currency":"TWD","price":123.8,"category":"台股"}],"trades":[{"fee":74,"tax":52,"amount":0,"currency":"TWD","fx":1,"note":"","account":"中期","benchPrice":77.6,"planId":"","id":11,"date":"2026-10-20","type":"賣出","sym":"0050","qty":500,"price":104},{"fee":69,"tax":0,"amount":0,"currency":"TWD","fx":1,"note":"","account":"中期","benchPrice":74.3,"planId":"","id":10,"date":"2026-09-03","type":"買進","sym":"0050","qty":500,"price":98},{"fee":142,"tax":0,"amount":0,"currency":"TWD","fx":1,"note":"","account":"中期","benchPrice":72.1,"planId":"","id":9,"date":"2026-08-12","type":"買進","sym":"2330","qty":100,"price":1000},{"fee":99,"tax":0,"amount":0,"currency":"TWD","fx":1,"note":"定期定額","account":"核心","benchPrice":null,"planId":"","id":8,"date":"2026-11-04","type":"買進","sym":"00646","qty":886,"price":78.95},{"fee":34,"tax":24,"amount":0,"currency":"TWD","fx":1,"note":"","account":"核心","benchPrice":null,"planId":"","id":7,"date":"2026-05-12","type":"賣出","sym":"00878","qty":1000,"price":24},{"fee":0,"tax":0,"amount":5000,"currency":"TWD","fx":1,"note":"","account":"核心","benchPrice":null,"planId":"","id":6,"date":"2026-01-22","type":"配息","sym":"0050"},{"fee":135,"tax":0,"amount":0,"currency":"TWD","fx":1,"note":"","account":"核心","benchPrice":null,"planId":"","id":5,"date":"2025-06-05","type":"買進","sym":"00662","qty":1000,"price":95},{"fee":171,"tax":0,"amount":0,"currency":"TWD","fx":1,"note":"","account":"核心","benchPrice":null,"planId":"","id":4,"date":"2025-06-05","type":"買進","sym":"00646","qty":2000,"price":60},{"fee":0,"tax":0,"amount":0,"currency":"USD","fx":32.8,"note":"","account":"核心","benchPrice":null,"planId":"","id":3,"date":"2025-01-15","type":"期初","sym":"VOO","qty":5,"price":520},{"fee":0,"tax":0,"amount":0,"currency":"TWD","fx":1,"note":"","account":"核心","benchPrice":null,"planId":"","id":2,"date":"2024-06-03","type":"期初","sym":"00878","qty":3000,"price":22.5},{"fee":0,"tax":0,"amount":0,"currency":"TWD","fx":1,"note":"","account":"核心","benchPrice":null,"planId":"","id":1,"date":"2024-03-01","type":"期初","sym":"0050","qty":5000,"price":80}],"history":[{"date":"2026-09-21","net":841530,"mv":1138264,"invested":917346,"pl":0,"pct":0},{"date":"2026-09-22","net":841530,"mv":1131308,"invested":917346,"pl":0,"pct":0},{"date":"2026-09-23","net":841530,"mv":1135475,"invested":917346,"pl":0,"pct":0},{"date":"2026-09-24","net":841530,"mv":1137478,"invested":917346,"pl":0,"pct":0},{"date":"2026-09-25","net":841530,"mv":1133387,"invested":917346,"pl":0,"pct":0},{"date":"2026-09-28","net":841530,"mv":1126431,"invested":917346,"pl":0,"pct":0},{"date":"2026-09-29","net":841530,"mv":1131891,"invested":917346,"pl":0,"pct":0},{"date":"2026-09-30","net":841530,"mv":1129638,"invested":917346,"pl":0,"pct":0},{"date":"2026-10-01","net":841530,"mv":1126235,"invested":917346,"pl":0,"pct":0},{"date":"2026-10-02","net":841530,"mv":1126688,"invested":917346,"pl":0,"pct":0},{"date":"2026-10-05","net":841530,"mv":1128336,"invested":917346,"pl":0,"pct":0},{"date":"2026-10-06","net":841530,"mv":1130585,"invested":917346,"pl":0,"pct":0},{"date":"2026-10-07","net":841530,"mv":1135100,"invested":917346,"pl":0,"pct":0},{"date":"2026-10-08","net":841530,"mv":1131407,"invested":917346,"pl":0,"pct":0},{"date":"2026-10-09","net":841530,"mv":1125620,"invested":917346,"pl":0,"pct":0},{"date":"2026-10-12","net":841530,"mv":1124559,"invested":917346,"pl":0,"pct":0},{"date":"2026-10-13","net":841530,"mv":1130489,"invested":917346,"pl":0,"pct":0},{"date":"2026-10-14","net":841530,"mv":1132675,"invested":917346,"pl":0,"pct":0},{"date":"2026-10-15","net":841530,"mv":1131569,"invested":917346,"pl":0,"pct":0},{"date":"2026-10-16","net":841530,"mv":1126668,"invested":917346,"pl":0,"pct":0},{"date":"2026-10-19","net":841530,"mv":1130826,"invested":917346,"pl":0,"pct":0},{"date":"2026-10-20","net":841530,"mv":1127161,"invested":917346,"pl":0,"pct":0},{"date":"2026-10-21","net":841530,"mv":1124504,"invested":917346,"pl":0,"pct":0},{"date":"2026-10-22","net":841530,"mv":1124854,"invested":917346,"pl":0,"pct":0},{"date":"2026-10-23","net":841530,"mv":1125130,"invested":917346,"pl":0,"pct":0},{"date":"2026-10-26","net":841530,"mv":1126193,"invested":917346,"pl":0,"pct":0},{"date":"2026-10-27","net":841530,"mv":1125540,"invested":917346,"pl":0,"pct":0},{"date":"2026-10-28","net":841530,"mv":1132007,"invested":917346,"pl":0,"pct":0},{"date":"2026-10-29","net":841530,"mv":1125591,"invested":917346,"pl":0,"pct":0},{"date":"2026-10-30","net":841530,"mv":1123411,"invested":917346,"pl":0,"pct":0},{"date":"2026-11-02","net":841530,"mv":1123363,"invested":917346,"pl":0,"pct":0},{"date":"2026-11-03","net":841530,"mv":1116287,"invested":917346,"pl":0,"pct":0},{"date":"2026-11-04","net":911530,"mv":1186287,"invested":987346,"pl":279757,"pct":0.2833426549586432}],"fx":32.34,"today":"2026-11-04","updatedAt":"2026-11-04 08:00"};
 let idToken = null, DATA = null, allocMode = 'category', unitLot = false, txType = '買進', openSym = null, confirmDel = null;
+let acct = '全部', txAcct = '核心'; // 總覽／庫存顯示的帳戶；記帳的帳戶
+try { acct = sessionStorage.getItem('acct') || '全部'; } catch (_) {}
 const charts = {};
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -288,15 +310,30 @@ async function load() {
 }
 
 /* ---------- 畫面 ---------- */
+/** 目前選的帳戶報表；後端還沒有分帳資料時一律用全部。 */
+function curRep() {
+  if (acct !== '全部' && DATA.reports && DATA.reports[acct]) return DATA.reports[acct];
+  return DATA.report;
+}
+function renderAcctBars() {
+  const has = !!DATA.reports;
+  if (!has) acct = '全部';
+  document.querySelectorAll('[data-acct-bar]').forEach((bar) => { bar.hidden = !has; });
+  document.querySelectorAll('[data-acct]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.acct === acct));
+  const label = acct === '全部' ? '' : acct;
+  $('mvLabel').textContent = (label ? label + '帳戶・' : '') + '目前市值（台幣）';
+  $('holdTitle').textContent = label ? label + '庫存' : '庫存';
+}
 function renderAll() {
   $('meta').textContent = '更新 ' + DATA.updatedAt + (DATA.fx ? '｜美元 ' + DATA.fx : '');
-  renderOverview(); renderHoldings(); renderHistory(); fillSymbols(); updateForm();
+  renderAcctBars(); renderOverview(); renderHoldings(); renderHistory(); fillSymbols(); updateForm();
 }
 
 function renderOverview() {
-  const r = DATA.report;
+  const r = curRep();
+  const none = acct === '全部' ? '還沒有交易，先到「記帳」記第一筆。' : acct + '帳戶還沒有交易。記帳時選「' + acct + '」就會算在這裡。';
   $('mv').textContent = r.marketValue ? fmtInt(r.marketValue) : '0';
-  $('pl').innerHTML = r.invested ? '<span class="' + tone(r.totalPL) + '">總損益 ' + fmtSigned(r.totalPL) + '（' + fmtPct(r.totalPct) + '）</span>' : '<span class="muted">還沒有交易，先到「記帳」記第一筆。</span>';
+  $('pl').innerHTML = r.invested ? '<span class="' + tone(r.totalPL) + '">總損益 ' + fmtSigned(r.totalPL) + '（' + fmtPct(r.totalPct) + '）</span>' : '<span class="muted">' + esc(none) + '</span>';
   const stats = [
     ['年化報酬率', '<span class="' + tone(r.xirr) + '">' + fmtPct(r.xirr) + '</span>'],
     ['累計投入', fmtInt(r.invested)],
@@ -314,7 +351,7 @@ function renderOverview() {
 function palette() { return ['--c1', '--c2', '--c3', '--c4', '--c5', '--c6', '--c7'].map(css); }
 
 function drawAlloc() {
-  const rows = DATA.report.rows;
+  const rows = curRep().rows;
   const groups = {};
   rows.forEach((x) => { const k = allocMode === 'category' ? x.category : x.sym; groups[k] = (groups[k] || 0) + x.mvTwd; });
   let items = Object.keys(groups).map((k) => ({ k: k, v: groups[k] })).sort((a, b) => b.v - a.v);
@@ -322,7 +359,7 @@ function drawAlloc() {
   const total = items.reduce((s, x) => s + x.v, 0);
   const pal = palette();
   if (charts.alloc) charts.alloc.destroy();
-  if (!total) { $('allocLegend').innerHTML = '<div class="empty">記帳後，這裡會顯示各類資產的比例。</div>'; return; }
+  if (!total) { $('allocLegend').innerHTML = '<div class="empty">' + (acct === '全部' ? '記帳後，這裡會顯示各類資產的比例。' : esc(acct) + '帳戶目前沒有庫存。') + '</div>'; return; }
   charts.alloc = new Chart($('allocChart'), {
     type: 'doughnut',
     data: { labels: items.map((x) => x.k), datasets: [{ data: items.map((x) => Math.round(x.v)), backgroundColor: items.map((_, i) => pal[i % pal.length]), borderColor: css('--surface'), borderWidth: 2 }] },
@@ -334,6 +371,11 @@ function drawAlloc() {
 function drawTrend() {
   const h = DATA.history || [];
   if (charts.trend) charts.trend.destroy();
+  if (acct !== '全部') {
+    $('trendWrap').hidden = true;
+    $('trendHint').textContent = '走勢圖目前只記錄全部帳戶的合計，切換到「全部」查看。';
+    return;
+  }
   if (h.length < 2) {
     $('trendWrap').hidden = true;
     $('trendHint').textContent = '每天下午 2 點記錄一次，累積兩天以上就會出現走勢圖。';
@@ -364,9 +406,10 @@ function drawTrend() {
 }
 
 function renderHoldings() {
-  const rows = DATA.report.rows;
-  if (!rows.length) { $('holdList').innerHTML = '<div class="empty">目前沒有庫存。到「記帳」記第一筆，或用「期初」輸入現有持股。</div>'; return; }
-  const total = DATA.report.marketValue || 1;
+  const r = curRep();
+  const rows = r.rows;
+  if (!rows.length) { $('holdList').innerHTML = '<div class="empty">' + (acct === '全部' ? '目前沒有庫存。到「記帳」記第一筆，或用「期初」輸入現有持股。' : esc(acct) + '帳戶目前沒有庫存。') + '</div>'; return; }
+  const total = r.marketValue || 1;
   $('holdList').innerHTML = rows.map((x) => {
     const usd = x.currency === 'USD';
     const open = openSym === x.sym;
@@ -398,7 +441,7 @@ function renderHistory() {
     const del = confirmDel === x.id
       ? '<span style="display:flex;gap:6px"><button type="button" class="ghost danger" data-del-yes="' + x.id + '">刪除</button><button type="button" class="ghost" data-del-no="1">取消</button></span>'
       : '<button type="button" class="ghost" data-del="' + x.id + '" aria-label="刪除第 ' + x.id + ' 筆">刪除</button>';
-    return '<div class="tx-item"><div><div class="tx-main"><span class="chip ' + (cls[x.type] || '') + '">' + esc(x.type) + '</span><b>' + esc(x.sym) + '</b> <span class="num">' + body + '</span></div>' +
+    return '<div class="tx-item"><div><div class="tx-main"><span class="chip ' + (cls[x.type] || '') + '">' + esc(x.type) + '</span>' + (x.account === '中期' ? '<span class="chip mid">中期</span>' : '') + '<b>' + esc(x.sym) + '</b> <span class="num">' + body + '</span></div>' +
       '<div class="tx-sub num">#' + x.id + '｜' + esc(x.date) + (x.fee ? '｜費 ' + fmtNum(x.fee, 2) : '') + (x.tax ? '｜稅 ' + fmtNum(x.tax, 2) : '') + (x.note ? '｜' + esc(x.note) : '') + '</div></div>' + del + '</div>';
   }).join('');
 }
@@ -445,10 +488,12 @@ async function submitTrade(e) {
     price: $('f-price').value, amount: $('f-amount').value,
     fee: $('f-fee').value, tax: $('f-tax').value,
     fx: $('fxRow').hidden ? '' : $('f-fx').value, dca: $('f-dca').checked, note: $('f-note').value,
+    account: txAcct,
   };
   if (!trade.sym) return toast('請輸入代號。');
   if (txType === '配息' ? !(Number(trade.amount) > 0) : !(Number(trade.qty) > 0 && Number(trade.price) > 0)) return toast(txType === '配息' ? '請輸入配息金額。' : '請輸入股數和價格。');
   const btn = $('submitBtn'); btn.disabled = true; btn.textContent = '記錄中…';
+  const label = () => txAcct === '中期' ? '記錄這筆（中期）' : '記錄這筆';
   try {
     const j = await api('addTrade', { trade: trade });
     DATA = j.data; renderAll();
@@ -456,7 +501,7 @@ async function submitTrade(e) {
     updateForm();
     toast(j.message.split('\n').slice(0, 3).join('\n'));
   } catch (err) { toast(err.message); }
-  finally { btn.disabled = false; btn.textContent = '記錄這筆'; }
+  finally { btn.disabled = false; btn.textContent = label(); }
 }
 
 /* ---------- 互動 ---------- */
@@ -480,6 +525,18 @@ document.querySelectorAll('#typeSeg button').forEach((b) => b.addEventListener('
   txType = b.dataset.type;
   document.querySelectorAll('#typeSeg button').forEach((x) => x.setAttribute('aria-pressed', x === b));
   updateForm();
+}));
+document.querySelectorAll('[data-acct]').forEach((b) => b.addEventListener('click', () => {
+  acct = b.dataset.acct;
+  try { sessionStorage.setItem('acct', acct); } catch (_) {}
+  openSym = null;
+  renderAcctBars(); renderOverview(); renderHoldings();
+}));
+document.querySelectorAll('[data-tx-acct]').forEach((b) => b.addEventListener('click', () => {
+  txAcct = b.dataset.txAcct;
+  document.querySelectorAll('[data-tx-acct]').forEach((x) => x.setAttribute('aria-pressed', x === b));
+  $('acctHint').textContent = txAcct === '中期' ? '這筆會記到中期帳戶，與核心部位分開計算報酬。' : '定期定額等長期部位記在核心；中期操作另外計算報酬。';
+  $('submitBtn').textContent = txAcct === '中期' ? '記錄這筆（中期）' : '記錄這筆';
 }));
 $('unitBtn').addEventListener('click', () => { unitLot = !unitLot; $('unitBtn').textContent = unitLot ? '張' : '股'; updateForm(); });
 ['f-sym', 'f-qty', 'f-price', 'f-amount', 'f-fx'].forEach((id) => $(id).addEventListener('input', updateForm));
