@@ -640,7 +640,11 @@ $('f-plan').addEventListener('change', () => {
 });
 $('tradeForm').addEventListener('submit', submitTrade);
 $('refresh').addEventListener('click', async () => {
-  try { await load(); toast('已更新'); } catch (err) { toast(err.message); }
+  try {
+    await load();
+    if (!$('v-ai').hidden) showAi(aiTab); // AI 分頁的資料（提醒、計畫、方針）也重新讀取
+    toast('已更新');
+  } catch (err) { toast(err.message); }
 });
 $('holdList').addEventListener('click', async (e) => {
   const top = e.target.closest('.hold-top');
